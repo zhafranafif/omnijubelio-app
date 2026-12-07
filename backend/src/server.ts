@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import databasePlugin from "./plugin/database.js";
 import productRoute from "./modules/product/product.route.js";
 import "dotenv/config";
+import adjustmentRoute from "./modules/adjustment/adjustment.route.js";
 
 const fastify = Fastify({
     logger: true,
@@ -18,6 +19,10 @@ fastify.register(databasePlugin, {
 
 fastify.register(productRoute, {
     prefix: "/api/product",
+});
+
+fastify.register(adjustmentRoute, {
+    prefix: "/api/adjustment",
 });
 
 
