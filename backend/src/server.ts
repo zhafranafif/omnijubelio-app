@@ -1,5 +1,7 @@
 import Fastify from "fastify";
 import databasePlugin from "./plugin/database.js";
+import productRoute from "./modules/product/product.route.js";
+import "dotenv/config";
 
 const fastify = Fastify({
     logger: true,
@@ -12,6 +14,10 @@ if (!process.env.DATABASE_URL) {
 
 fastify.register(databasePlugin, {
     connectionString: process.env.DATABASE_URL,
+});
+
+fastify.register(productRoute, {
+    prefix: "/api/product",
 });
 
 

@@ -15,21 +15,22 @@ declare module "fastify" {
 
 const pgp: IMain = pgPromise();
 
-const databasePlugin: FastifyPluginAsync<DatabasePluginOptions> = async (fastify) => {
+const databasePlugin: FastifyPluginAsync<DatabasePluginOptions> = async (fastify, options) => {
     if(fastify.hasDecorator("db")) {
         throw new Error("Database plugin has already been registered.");
     }
 
     const db = pgp({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: options.connectionString ?? process.env.DATABASE_URL,
     });
 
-    await db.connect().then((obj) => {
-        obj.done();
-    }).catch((error) => {
-        fastify.log.error("Database connection error:", error);
-        throw new Error("Failed to connect to the database.");
-    });
+    try {
+        const connection = await db.connect();
+        connection.done();
+    } catch (err) {
+        fastify.log.error({err}, "Failed to connect to the database:");
+        throw new Error("Failed to connect to the database. Please check your connection settings.");
+    }
     
     fastify.decorate("db", db);
     fastify.decorate("pgp", pgp);
