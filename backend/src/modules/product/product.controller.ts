@@ -16,9 +16,9 @@ export async function getAllProducts(
     request: FastifyRequest<{ Querystring: GetAllProductsQuery }>,
     reply: FastifyReply
 ) {
-    const { limit, offset } = request.query;
-    const products = await productService.getAllProducts(request.server.db, limit, offset);
-    reply.code(200).send({ message: "Products fetched successfully.", data: products });
+    const { page, limit } = request.query;
+    const result = await productService.getAllProducts(request.server.db, page, limit);
+    reply.code(200).send({ message: "Products fetched successfully.", ...result });
 }
 
 export async function getProductBySku(

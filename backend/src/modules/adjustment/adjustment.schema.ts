@@ -3,8 +3,8 @@ import { Type, type Static } from "@sinclair/typebox";
 
 
 export const GetAllAdjustmentsQuerySchema = Type.Object({
+    page: Type.Integer({ minimum: 1, default: 1 }),
     limit: Type.Integer({ minimum: 1, default: 10 }),
-    offset: Type.Integer({ minimum: 0, default: 0 })
 }, { additionalProperties: false });
 
 export type GetAllAdjustmentsQuery = Static<typeof GetAllAdjustmentsQuerySchema>;
@@ -17,7 +17,11 @@ export const GetAllAdjustmentsResponse = Type.Object({
         qty: Type.Integer(),
         created_at: Type.String({ format: "date-time" }),
         updated_at: Type.String({ format: "date-time" })
-    }))
+    })),
+    page: Type.Integer(),
+    limit: Type.Integer(),
+    total: Type.Integer(),
+    totalPages: Type.Integer()
 });
 
 export const GetAdjustmentDetailParamsSchema = Type.Object({

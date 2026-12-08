@@ -11,8 +11,8 @@ export const ProductDataSchema = Type.Object({
 });
 
 export const GetAllProductsQuerySchema = Type.Object({
-    limit: Type.Integer({ minimum: 1, default: 10 }),
-    offset: Type.Integer({ minimum: 0, default: 0 })
+    page: Type.Integer({ minimum: 1, default: 1 }),
+    limit: Type.Integer({ minimum: 1, default: 8 }),
 }, { additionalProperties: false });
 
 export type GetAllProductsQuery = Static<typeof GetAllProductsQuerySchema>;
@@ -36,8 +36,8 @@ export type CreateProductBody = Static<typeof CreateProductBodySchema>;
 export const UpdateProductBodySchema = Type.Object({
     title: Type.String(),
     price: Type.Number(),
-    image: Type.String(),
-    description: Type.Optional(Type.String())
+    image: Type.Union([Type.String(), Type.Null()]),
+    description: Type.Optional(Type.Union([Type.String(), Type.Null()]))
 }, { additionalProperties: false });
 
 export type UpdateProductBody = Static<typeof UpdateProductBodySchema>;
@@ -57,7 +57,11 @@ export const ImportProductResponse = Type.Object({
 
 export const GetAllProductsResponse = Type.Object({
     message: Type.String(),
-    data: Type.Array(ProductDataSchema)
+    data: Type.Array(ProductDataSchema),
+    page: Type.Integer(),
+    limit: Type.Integer(),
+    total: Type.Integer(),
+    totalPages: Type.Integer()
 });
 
 export const GetProductBySkuResponse = Type.Object({

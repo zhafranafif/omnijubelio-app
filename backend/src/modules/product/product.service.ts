@@ -33,7 +33,7 @@ export const importProduct = async (db: IDatabase<unknown>, pgp: IMain) => {
 
 
     const rows = [...bySku.values()].map(p => ({
-        id: p.id,
+        external_id: p.id,
         sku: p.sku,
         title: p.title,
         price: p.price,
@@ -45,7 +45,7 @@ export const importProduct = async (db: IDatabase<unknown>, pgp: IMain) => {
     return db.tx(async t => {
 
         const inserted = await t.any<{ sku: string}>(
-            pgp.helpers.insert(rows, ["id", "sku", "title", "price", "image", "description"], "products") +
+            pgp.helpers.insert(rows, ["external_id", "sku", "title", "price", "image", "description"], "products") +
             " ON CONFLICT (sku) DO NOTHING RETURNING sku"
         )
 
@@ -67,8 +67,12 @@ export const importProduct = async (db: IDatabase<unknown>, pgp: IMain) => {
     })
 }
 
-export const getAllProducts = async (db: IDatabase<unknown>, limit: number, offset: number) => {
-    return db.any<StoredProduct>(
+export const getAllProducts = async (db: IDatabase<unknown>, page: number, limit: number) => {
+    const { total: rawTotal } = await db.one<{ total: number }>(
+        "SELECT COUNT(*)::int AS total FROM products"
+    );
+    const total = Number(rawTotal);
+    const data = await db.any<StoredProduct>(
         "SELECT p.id, p.sku, p.title, p.price::double precision AS price, p.image, p.description, " +
         "COALESCE(SUM(at.qty), 0)::int AS stock " +
         "FROM products p " +
@@ -76,8 +80,16 @@ export const getAllProducts = async (db: IDatabase<unknown>, limit: number, offs
         "GROUP BY p.id, p.sku, p.title, p.price, p.image, p.description " +
         "ORDER BY p.id " +
         "LIMIT $1 OFFSET $2",
-        [limit, offset]
+        [limit, (page - 1) * limit]
     );
+
+    return {
+        data,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+    };
 }
 
 export const getProductBySku = async (db: IDatabase<unknown>, sku: string) => {

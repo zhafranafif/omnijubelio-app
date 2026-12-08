@@ -8,9 +8,9 @@ export async function getAllAdjustments(
     request: FastifyRequest<{ Querystring: GetAllAdjustmentsQuery }>,
     reply: FastifyReply
 ) {
-    const { limit, offset } = request.query;
-    const adjustments = await adjustmentService.getAllAdjustments(request.server.db, limit, offset);
-    reply.code(200).send({ message: "Adjustments fetched successfully.", data: adjustments });
+    const { page, limit } = request.query;
+    const result = await adjustmentService.getAllAdjustments(request.server.db, page, limit);
+    reply.code(200).send({ message: "Adjustments fetched successfully.", ...result });
 }
 
 export async function getAdjustmentDetail(

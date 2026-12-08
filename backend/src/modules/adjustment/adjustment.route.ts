@@ -22,7 +22,7 @@ export default async function adjustmentRoute(fastify: FastifyInstance) {
     fastify.post<{Body: CreateAdjustmentBody}>("/create", {
         schema: {
             body: CreateAdjustmentBodySchema,
-            response: { 200: AdjustmentResponse }
+            response: { 201: AdjustmentResponse }
         }
     }, createAdjustment)
 

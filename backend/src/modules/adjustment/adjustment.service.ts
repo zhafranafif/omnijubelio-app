@@ -33,21 +33,33 @@ const lockAndGetAdjustment = async (t: Tx, sku: string, id: number) => {
     await lockProduct(t, sku)
     const current = await t.oneOrNone<{ qty: number}>(
         "SELECT qty FROM adjustment_transactions WHERE id = $1 AND sku = $2",
-        [sku, id]
+        [id, sku]
     )
     if (!current) throw httpError(404, "Adjustment not found for this product!")
     return current;
 }
 
 
-export const getAllAdjustments = async (db: IDatabase<unknown>, limit: number, offset: number) => {
-    return db.any<Adjustment>(
+export const getAllAdjustments = async (db: IDatabase<unknown>, page: number, limit: number) => {
+    const { total: rawTotal } = await db.one<{ total: number }>(
+        "SELECT COUNT(*)::int AS total FROM adjustment_transactions"
+    );
+    const total = Number(rawTotal);
+    const data = await db.any<Adjustment>(
         "SELECT id, sku, qty, created_at, updated_at " +
         "FROM adjustment_transactions " +
         "ORDER BY id " +
         "LIMIT $1 OFFSET $2",
-        [limit, offset]
+        [limit, (page - 1) * limit]
     );
+
+    return {
+        data,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+    };
 };
 
 export const getAdjustmentDetail = async (db: IDatabase<unknown>, sku: string) => {
@@ -65,11 +77,11 @@ const withAmount = `
 `
 
 export const createAdjustment = async (db: IDatabase<unknown>, sku: string, qty: number) => {
-    db.tx(async (t) => {
+    return db.tx(async (t) => {
         await lockProduct(t, sku)
         assertNotNegative((await currentStock(t, sku)) + qty)
-        const { id } = await t.one(
-            "INSERT INTO adjustment_transactions (sku, qty) VALUES ($1, $2)",
+        const { id } = await t.one<{ id: number }>(
+            "INSERT INTO adjustment_transactions (sku, qty) VALUES ($1, $2) RETURNING id",
             [sku, qty]
         );
         return t.one(`${withAmount} WHERE a.id = $1`, [id])
@@ -77,18 +89,24 @@ export const createAdjustment = async (db: IDatabase<unknown>, sku: string, qty:
 }
 
 export const updateAdjustment= async (db: IDatabase<unknown>, sku: string, id: number, qty: number) => {
-    db.tx(async (t) => {
+    return db.tx(async (t) => {
         const current = await lockAndGetAdjustment(t, sku, id)
         assertNotNegative((await currentStock(t, sku) - current.qty + qty))
-        await t.none("UPDATE adjustment_transactions SET qty = $1 WHERE id = $2", [qty, id]);
+        await t.none(
+            "UPDATE adjustment_transactions SET qty = $1 WHERE id = $2 AND sku = $3",
+            [qty, id, sku]
+        );
         return t.one(`${withAmount} WHERE a.id = $1`, [id])
     })
 }
 
 export const deleteAdjustment = async (db: IDatabase<unknown>, id: number, sku: string) => {
-    db.tx(async (t) => {
+    return db.tx(async (t) => {
         const current = await lockAndGetAdjustment(t, sku, id)
         assertNotNegative((await currentStock(t, sku)) - current.qty)
-        await t.none("DELETE from adjustment_transactions WHERE id = $1", [id])
+        await t.none(
+            "DELETE from adjustment_transactions WHERE id = $1 AND sku = $2",
+            [id, sku]
+        )
     })
 }
