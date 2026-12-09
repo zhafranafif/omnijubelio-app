@@ -40,7 +40,6 @@ export default function ProductModal() {
   useEffect(() => {
     if (!isOpen) return;
     formRef.current?.reset();
-    setError(null);
   }, [isOpen, mode, selectedProduct]);
 
   const handleClose = () => {
@@ -91,7 +90,7 @@ export default function ProductModal() {
           description: description || null,
         };
         await http<ApiEnvelope<Product>>(
-          `/api/products/${encodeURIComponent(selectedProduct.sku)}`,
+          `/api/product/${encodeURIComponent(selectedProduct.sku)}`,
           {
             method: "PUT",
             body: JSON.stringify(product),
@@ -111,7 +110,7 @@ export default function ProductModal() {
           return;
         }
 
-        await http<ApiEnvelope<Product>>("/api/products", {
+        await http<ApiEnvelope<Product>>("/api/product/create", {
           method: "POST",
           body: JSON.stringify(product),
         });

@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import ProductInfiniteGrid from "@/features/products/ProductInfiniteGrid";
 import PageHeader from "@/components/layout/PageHeader";
 

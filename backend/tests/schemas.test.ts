@@ -113,7 +113,9 @@ test("adjustment schemas validate query, body, params, and response data", () =>
     assert.equal(Value.Check(GetAllAdjustmentsQuerySchema, { page: 1, limit: 0 }), false);
     assert.equal(Value.Check(CreateAdjustmentBodySchema, { sku: "SKU-1", qty: 2 }), true);
     assert.equal(Value.Check(CreateAdjustmentBodySchema, { sku: "SKU-1", qty: 2.5 }), false);
+    assert.equal(Value.Check(CreateAdjustmentBodySchema, { sku: "SKU-1", qty: 0 }), false);
     assert.equal(Value.Check(UpdateAdjustmentBodySchema, { qty: -1 }), true);
+    assert.equal(Value.Check(UpdateAdjustmentBodySchema, { qty: 0 }), false);
     assert.equal(Value.Check(AdjustmentParamsSchema, { sku: "SKU-1", id: 1 }), true);
     assert.equal(Value.Check(AdjustmentParamsSchema, { sku: "", id: 0 }), false);
     assert.equal(Value.Check(GetAllAdjustmentsResponse, {

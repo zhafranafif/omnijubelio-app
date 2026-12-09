@@ -80,6 +80,75 @@ test("createAdjustment rejects a transaction that would make stock negative", as
     assert.equal(inserted, false);
 });
 
+test("concurrent adjustments cannot spend the same remaining stock twice", async () => {
+    let stock = 5;
+    let insertedCount = 0;
+    let lockQueue = Promise.resolve();
+
+    const acquireProductLock = async () => {
+        let release!: () => void;
+        const previous = lockQueue;
+        lockQueue = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        await previous;
+        return release;
+    };
+
+    const db = {
+        tx: async <T>(callback: (transaction: ITask<unknown>) => Promise<T>) => {
+            let releaseLock: (() => void) | undefined;
+            const transaction = {
+                oneOrNone: async (query: string) => {
+                    if (query.includes("FOR UPDATE")) {
+                        releaseLock = await acquireProductLock();
+                    }
+                    return { sku: "SKU-1" };
+                },
+                one: async (
+                    query: string,
+                    values: unknown[],
+                    map?: (row: { stock: number }) => number,
+                ) => {
+                    if (query.includes("SUM(qty)")) {
+                        const checkedStock = stock;
+                        await new Promise<void>((resolve) => setImmediate(resolve));
+                        return map ? map({ stock: checkedStock }) : { stock: checkedStock };
+                    }
+                    if (query.includes("INSERT INTO adjustment_transactions")) {
+                        const qty = values[1];
+                        if (typeof qty !== "number") {
+                            throw new TypeError("Expected the adjustment quantity to be numeric.");
+                        }
+                        stock += qty;
+                        insertedCount += 1;
+                        return { id: insertedCount };
+                    }
+                    return { id: insertedCount, sku: "SKU-1", qty: -5, amount: 0 };
+                },
+            } as unknown as ITask<unknown>;
+
+            try {
+                return await callback(transaction);
+            } finally {
+                releaseLock?.();
+            }
+        },
+    } as unknown as IDatabase<unknown>;
+
+    const results = await Promise.allSettled([
+        createAdjustment(db, "SKU-1", -5),
+        createAdjustment(db, "SKU-1", -5),
+    ]);
+
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+    const rejected = results.find((result) => result.status === "rejected");
+    assert.ok(rejected && rejected.status === "rejected");
+    assert.equal(rejected.reason.statusCode, 409);
+    assert.equal(stock, 0);
+    assert.equal(insertedCount, 1);
+});
+
 test("createAdjustment rejects when the product does not exist", async () => {
     const transaction = {
         oneOrNone: async () => null,

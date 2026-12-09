@@ -99,6 +99,7 @@ test("product import route forwards external import results", async (t) => {
             stock: 2,
             description: "Imported product",
         }],
+        total: 1,
     }), { status: 200, headers: { "content-type": "application/json" } });
 
     const transaction = {
@@ -174,6 +175,13 @@ test("adjustment routes validate requests and return controller results", async 
         payload: { qty: 1.5 },
     });
     assert.equal(invalid.statusCode, 400);
+
+    const zeroQuantity = await app.inject({
+        method: "POST",
+        url: "/adjustments/create",
+        payload: { sku: "SKU-1", qty: 0 },
+    });
+    assert.equal(zeroQuantity.statusCode, 400);
 });
 
 test("authentication routes register users, issue tokens, and validate request bodies", async (t) => {

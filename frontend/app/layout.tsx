@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { Instrument_Sans, Red_Hat_Display, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 

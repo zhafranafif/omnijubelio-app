@@ -54,6 +54,7 @@ test("importProduct inserts unique products and creates initial stock only for p
     globalThis.fetch = async () => new Response(JSON.stringify({
         products: [
             { id: 1, sku: "SKU-A", title: "A", price: 10, images: [], stock: 3 },
+            { id: 4, sku: "SKU-A", title: "A duplicate", price: 11, images: ["a.png"], stock: 4 },
             { id: 2, sku: "SKU-B", title: "B", price: 20, images: ["b.png"], stock: 0 },
             { id: 3, sku: "", title: "No SKU", price: 30, images: [], stock: 5 },
         ],
@@ -64,6 +65,7 @@ test("importProduct inserts unique products and creates initial stock only for p
 
     let insertedRows: Record<string, unknown>[] = [];
     let stockRows: Record<string, unknown>[] = [];
+    let productRows: Record<string, unknown>[] = [];
     const transaction = {
         any: async () => {
             insertedRows = [
@@ -72,25 +74,29 @@ test("importProduct inserts unique products and creates initial stock only for p
             ];
             return insertedRows;
         },
-        none: async (_query: string) => {
-            stockRows = [{ sku: "SKU-A", qty: 3 }];
-        },
+        none: async () => {},
     } as unknown as ITask<unknown>;
     const db = {
         tx: async <T>(callback: (tx: ITask<unknown>) => Promise<T>) => callback(transaction),
     } as unknown as IDatabase<unknown>;
     const pgp = {
         helpers: {
-            insert: (rows: Record<string, unknown>[]) => {
-                if (rows.length === 2) return "INSERT products";
-                return "INSERT stock";
+            insert: (rows: Record<string, unknown>[], _columns: unknown, table: string) => {
+                if (table === "products") {
+                    productRows = rows;
+                } else {
+                    stockRows = rows;
+                }
+                return `INSERT ${table}`;
             },
         },
     } as unknown as IMain;
 
     assert.deepEqual(await importProduct(db, pgp), { fetched: 2, inserted: 2, skipped: 0 });
     assert.equal(insertedRows.length, 2);
-    assert.deepEqual(stockRows, [{ sku: "SKU-A", qty: 3 }]);
+    assert.equal(productRows.length, 2);
+    assert.equal(productRows[0].title, "A duplicate");
+    assert.deepEqual(stockRows, [{ sku: "SKU-A", qty: 4 }]);
 });
 
 test("importProduct reports external API errors and skips stock insertion when nothing was inserted", async (t) => {

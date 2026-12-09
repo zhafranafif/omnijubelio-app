@@ -7,7 +7,6 @@ import { http } from "@/lib/http";
 import { useAdjustmentModalStore } from "@/features/adjustments/adjustment-modal-store";
 import { useAdjustmentStore } from "@/features/adjustments/adjustment-store";
 import type {
-  Adjustment,
   CreateAdjustmentInput,
   PaginatedResponse,
   Product,
@@ -30,6 +29,12 @@ async function fetchProductOptions() {
   return [firstPage, ...remainingPages].flatMap((response) => response.data);
 }
 
+interface ProductOptionsResult {
+  attempt: number;
+  products?: Product[];
+  error?: string;
+}
+
 export default function AdjustmentModal() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -37,12 +42,17 @@ export default function AdjustmentModal() {
   const mode = useAdjustmentModalStore((state) => state.mode);
   const adjustment = useAdjustmentModalStore((state) => state.adjustment);
   const closeModal = useAdjustmentModalStore((state) => state.close);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
-  const [productsError, setProductsError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [productOptionsResult, setProductOptionsResult] =
+    useState<ProductOptionsResult | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const currentProductOptions =
+    productOptionsResult?.attempt === loadAttempt ? productOptionsResult : null;
+  const products = currentProductOptions?.products ?? [];
+  const productsError = currentProductOptions?.error ?? null;
+  const isLoadingProducts =
+    isOpen && mode === "create" && currentProductOptions === null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -55,34 +65,27 @@ export default function AdjustmentModal() {
   useEffect(() => {
     if (!isOpen) return;
     formRef.current?.reset();
-    setError(null);
-    setProductsError(null);
-    setProducts([]);
-    setIsLoadingProducts(false);
   }, [adjustment, isOpen, mode]);
 
   useEffect(() => {
     if (!isOpen || mode !== "create") return;
 
     let active = true;
-    setIsLoadingProducts(true);
-    setProductsError(null);
-
     void fetchProductOptions()
       .then((result) => {
-        if (active) setProducts(result);
+        if (active) {
+          setProductOptionsResult({ attempt: loadAttempt, products: result });
+        }
       })
       .catch((loadError) => {
         if (active) {
-          setProductsError(
-            loadError instanceof Error
+          setProductOptionsResult({
+            attempt: loadAttempt,
+            error: loadError instanceof Error
               ? loadError.message
               : "Could not load products.",
-          );
+          });
         }
-      })
-      .finally(() => {
-        if (active) setIsLoadingProducts(false);
       });
 
     return () => {
@@ -92,6 +95,9 @@ export default function AdjustmentModal() {
 
   const handleClose = () => {
     if (isSubmitting) return;
+    setError(null);
+    setLoadAttempt(0);
+    setProductOptionsResult(null);
     closeModal();
   };
 
@@ -127,14 +133,14 @@ export default function AdjustmentModal() {
           return;
         }
 
-        await http<{ message: string }>("/api/adjustments", {
+        await http<{ message: string }>("/api/adjustment/create", {
           method: "POST",
           body: JSON.stringify(input),
         });
       } else if (adjustment) {
         const input: UpdateAdjustmentInput = { qty };
         await http<{ message: string }>(
-          `/api/adjustments/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
+          `/api/adjustment/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
           {
             method: "PATCH",
             body: JSON.stringify(input),
@@ -147,6 +153,9 @@ export default function AdjustmentModal() {
         mode === "create"
           ? Math.max(1, Math.ceil((store.total + 1) / store.limit))
           : store.page;
+      setError(null);
+      setLoadAttempt(0);
+      setProductOptionsResult(null);
       closeModal();
       void store.fetchPage(pageToFetch);
     } catch (submitError) {

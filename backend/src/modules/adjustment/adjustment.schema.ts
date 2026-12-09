@@ -1,6 +1,10 @@
 import { Type, type Static } from "@sinclair/typebox";
 
 
+const NonZeroQuantitySchema = Type.Intersect([
+    Type.Integer(),
+    Type.Not(Type.Literal(0)),
+]);
 
 export const GetAllAdjustmentsQuerySchema = Type.Object({
     page: Type.Integer({ minimum: 1, default: 1 }),
@@ -14,7 +18,7 @@ export const GetAllAdjustmentsResponse = Type.Object({
     data: Type.Array(Type.Object({
         id: Type.Integer(),
         sku: Type.String(),
-        qty: Type.Integer(),
+        qty: NonZeroQuantitySchema,
         created_at: Type.String({ format: "date-time" }),
         updated_at: Type.String({ format: "date-time" }),
         amount: Type.Number()
@@ -27,7 +31,7 @@ export const GetAllAdjustmentsResponse = Type.Object({
 
 export const CreateAdjustmentBodySchema = Type.Object({
     sku: Type.String(),
-    qty: Type.Integer()
+    qty: NonZeroQuantitySchema
 }, {additionalProperties: false})
 
 export type CreateAdjustmentBody = Static<typeof CreateAdjustmentBodySchema>
@@ -37,7 +41,7 @@ export const AdjustmentResponse = Type.Object({
 })
 
 export const UpdateAdjustmentBodySchema = Type.Object({
-    qty: Type.Integer()
+    qty: NonZeroQuantitySchema
 }, {additionalProperties: false})
 
 export type UpdateAdjustmentBody = Static<typeof UpdateAdjustmentBodySchema>
