@@ -27,11 +27,6 @@ export async function getProductBySku(
 ) {
     const { sku } = request.params;
     const product = await productService.getProductBySku(request.server.db, sku);
-    if (!product) {
-        reply.code(404).send({ message: "Product not found." });
-        return;
-    }
-
     reply.code(200).send({ message: "Product fetched successfully.", data: product });
 }
 
