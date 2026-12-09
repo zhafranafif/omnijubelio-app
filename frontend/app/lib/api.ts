@@ -1,60 +1,28 @@
-import 'server-only'
-
-export class ApiError extends Error {
-    constructor(public status: number, message: string){
-        super(message)
-    }
-}
+import "server-only";
+import { getToken } from "./session";
+import { verifySessionToken } from "./auth";
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const apiUrl = process.env.API_URL;
-    if (!apiUrl) {
-        throw new ApiError(500, "API_URL is not configured.");
+  const isAuthRoute = path === "/api/auth/login" || path === "/api/auth/register";
+  let authorization: string | undefined;
+
+  if (!isAuthRoute) {
+    const token = await getToken();
+    if (!await verifySessionToken(token)) {
+      throw new Error("Unauthorized");
     }
+    authorization = `Bearer ${token}`;
+  }
 
-    const res = await fetch(`${apiUrl}${path}`, {
-        ...init,
-        headers: {
-            ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-            ...init.headers
-        }
-    })
-
-    if (!res.ok){
-        const body = await res.json().catch(() => null)
-        throw new ApiError(res.status, body?.message ?? 'Request Failed')
-    }
-
-    if (res.status === 204) return {} as T;
-
-    return res.json() as Promise<T>
-}
-
-export const api = {
-  get: <T>(endpoint: string, options?: RequestInit) =>
-    apiFetch<T>(endpoint, { ...options, method: 'GET' }),
-
-  post: <T>(endpoint: string, body: unknown, options?: RequestInit) =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-
-  put: <T>(endpoint: string, body: unknown, options?: RequestInit) =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'PUT',
-      body: JSON.stringify(body),
-    }),
-
-  patch: <T>(endpoint: string, body: unknown, options?: RequestInit) =>
-    apiFetch<T>(endpoint, {
-      ...options,
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
-
-  delete: <T>(endpoint: string, options?: RequestInit) =>
-    apiFetch<T>(endpoint, { ...options, method: 'DELETE' }),
+  const res = await fetch(`${process.env.API_URL}${path}`, {
+    ...init,
+    headers: {
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...(authorization ? { Authorization: authorization } : {}),
+      ...init.headers,
+    },
+  });
+  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.message ?? `Request failed (${res.status})`);
+  return body as T;
 }

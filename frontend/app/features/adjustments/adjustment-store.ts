@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { clientApi } from "@/lib/client-api";
+import { http } from "@/lib/http";
 import type { Adjustment, PaginatedResponse } from "@/lib/api-types";
 
 const PAGE_SIZE = 10;
@@ -32,8 +32,8 @@ export const useAdjustmentStore = create<AdjustmentStore>((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const result = await clientApi<PaginatedResponse<Adjustment>>(
-        `/api/adjustments?page=${page}&limit=${get().limit}`,
+      const result = await http<PaginatedResponse<Adjustment>>(
+        `/api/adjustment?page=${page}&limit=${get().limit}`,
       );
 
       set({

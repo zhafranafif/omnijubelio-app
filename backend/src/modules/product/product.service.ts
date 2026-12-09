@@ -25,7 +25,7 @@ interface StoredProduct {
 const UPDATABLE: (keyof UpdateProductBody)[] = ["title", "price", "image", "description"];
 
 export const importProduct = async (db: IDatabase<unknown>, pgp: IMain) => {
-    const res = await fetch("https://dummyjson.com/products");
+    const res = await fetch("https://dummyjson.com/products?limit=194");
     if (!res.ok) httpError(res.status, "Failed to fetch products from the external API.");
     const { products } = await res.json() as { products: DummyProduct[] };
 

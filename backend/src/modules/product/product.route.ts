@@ -18,6 +18,8 @@ import {
 
 
 export default async function productRoute(fastify: FastifyInstance) {
+    fastify.addHook("onRequest", fastify.authenticate);
+
     fastify.post("/import", {
         schema: {
             response: { 201: ImportProductResponse }

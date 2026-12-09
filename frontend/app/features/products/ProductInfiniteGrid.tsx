@@ -8,6 +8,7 @@ import { useProductStore } from "@/features/products/product-store";
 
 export default function ProductInfiniteGrid() {
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const products = useProductStore((state) => state.products);
   const page = useProductStore((state) => state.page);
   const total = useProductStore((state) => state.total);
@@ -23,13 +24,14 @@ export default function ProductInfiniteGrid() {
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
+    const root = scrollContainerRef.current;
     if (!sentinel || !hasMore || error || isLoading) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) void fetchNextPage();
       },
-      { rootMargin: "200px" },
+      { root, rootMargin: "200px" },
     );
 
     observer.observe(sentinel);
@@ -37,8 +39,8 @@ export default function ProductInfiniteGrid() {
   }, [error, fetchNextPage, hasMore, isLoading]);
 
   return (
-    <section className="w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex min-h-16 items-center justify-between border-b border-border px-5 py-3">
+    <section className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex min-h-16 shrink-0 items-center justify-between border-b border-border px-5 py-3">
         <div>
           <h2 className="text-[16px] font-semibold text-foreground">Products</h2>
           <p className="mt-0.5 text-[12px] text-subtle-foreground">
@@ -47,7 +49,7 @@ export default function ProductInfiniteGrid() {
         </div>
       </div>
 
-      <div className="p-4">
+      <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         {products.length > 0 && (
           <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {products.map((product) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { clientApi } from "@/lib/client-api";
+import { http } from "@/lib/http";
 import type { PaginatedResponse, Product } from "@/lib/api-types";
 
 const PAGE_SIZE = 8;
@@ -39,8 +39,8 @@ export const useProductStore = create<ProductStore>((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const result = await clientApi<PaginatedResponse<Product>>(
-        `/api/products?page=${nextPage}&limit=${state.limit}`,
+      const result = await http<PaginatedResponse<Product>>(
+        `/api/product?page=${nextPage}&limit=${state.limit}`,
       );
       if (generation !== requestGeneration) return;
 

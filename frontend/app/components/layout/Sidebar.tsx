@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import {
   Boxes,
@@ -7,9 +8,14 @@ import {
   X,
 } from "lucide-react";
 import SidebarNav from "@/components/layout/SidebarNav";
-import UserMenu from "@/components/layout/UserMenu";
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({
+  onNavigate,
+  userMenu,
+}: {
+  onNavigate?: () => void;
+  userMenu: ReactNode;
+}) {
   return (
     <>
       <div className="flex h-11 items-center gap-3 px-2">
@@ -25,12 +31,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <div className="mt-8">
         <SidebarNav onNavigate={onNavigate} />
       </div>
-      <UserMenu />
+      {userMenu}
     </>
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar({ userMenu }: { userMenu: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -81,8 +87,8 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 flex-col bg-sidebar px-4 py-5 text-sidebar-foreground md:flex">
-        <SidebarContent />
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar px-4 py-5 text-sidebar-foreground md:flex">
+        <SidebarContent userMenu={userMenu} />
       </aside>
 
       <button
@@ -124,7 +130,7 @@ export default function Sidebar() {
                 <X className="size-5" />
               </button>
             </div>
-            <SidebarContent onNavigate={() => setIsOpen(false)} />
+            <SidebarContent onNavigate={() => setIsOpen(false)} userMenu={userMenu} />
           </div>
         </div>
       )}

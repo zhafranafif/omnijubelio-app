@@ -46,8 +46,9 @@ export const getAllAdjustments = async (db: IDatabase<unknown>, page: number, li
     );
     const total = Number(rawTotal);
     const data = await db.any<Adjustment>(
-        "SELECT id, sku, qty, created_at, updated_at " +
-        "FROM adjustment_transactions " +
+        "SELECT a.id, a.sku, a.qty, a.created_at, a.updated_at, (p.price * a.qty)::float8 AS amount " +
+        "FROM adjustment_transactions a " +
+        "JOIN products p ON p.sku = a.sku " +
         "ORDER BY id " +
         "LIMIT $1 OFFSET $2",
         [limit, (page - 1) * limit]
@@ -60,15 +61,6 @@ export const getAllAdjustments = async (db: IDatabase<unknown>, page: number, li
         total,
         totalPages: Math.ceil(total / limit),
     };
-};
-
-export const getAdjustmentDetail = async (db: IDatabase<unknown>, sku: string) => {
-    return db.oneOrNone<Adjustment>(
-        "SELECT id, sku, qty, created_at, updated_at " +
-        "FROM adjustment_transactions " +
-        "WHERE sku = $1",
-        [sku]
-    );
 };
 
 const withAmount = `

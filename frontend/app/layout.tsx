@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense, type ReactNode } from "react";
 import { Instrument_Sans, Red_Hat_Display, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 
@@ -28,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${instrumentSans.variable} ${redHatDisplay.variable} ${sourceCodePro.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background font-body">{children}</body>
+      <body className="h-full overflow-hidden flex flex-col bg-background font-body">
+        <Suspense fallback={null}>{children}</Suspense>
+      </body>
     </html>
   );
 }

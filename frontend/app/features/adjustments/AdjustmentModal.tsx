@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { clientApi } from "@/lib/client-api";
+import { http } from "@/lib/http";
 import { useAdjustmentModalStore } from "@/features/adjustments/adjustment-modal-store";
 import { useAdjustmentStore } from "@/features/adjustments/adjustment-store";
 import type {
@@ -16,13 +16,13 @@ import type {
 
 async function fetchProductOptions() {
   const limit = 100;
-  const firstPage = await clientApi<PaginatedResponse<Product>>(
-    `/api/products?page=1&limit=${limit}`,
+  const firstPage = await http<PaginatedResponse<Product>>(
+    `/api/product?page=1&limit=${limit}`,
   );
   const remainingPages = await Promise.all(
     Array.from({ length: Math.max(firstPage.totalPages - 1, 0) }, (_, index) =>
-      clientApi<PaginatedResponse<Product>>(
-        `/api/products?page=${index + 2}&limit=${limit}`,
+      http<PaginatedResponse<Product>>(
+        `/api/product?page=${index + 2}&limit=${limit}`,
       ),
     ),
   );
@@ -127,13 +127,13 @@ export default function AdjustmentModal() {
           return;
         }
 
-        await clientApi<{ message: string }>("/api/adjustments", {
+        await http<{ message: string }>("/api/adjustments", {
           method: "POST",
           body: JSON.stringify(input),
         });
       } else if (adjustment) {
         const input: UpdateAdjustmentInput = { qty };
-        await clientApi<{ message: string }>(
+        await http<{ message: string }>(
           `/api/adjustments/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
           {
             method: "PATCH",

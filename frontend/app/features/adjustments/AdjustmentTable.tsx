@@ -1,19 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { Pencil, Plus, Trash } from "lucide-react";
+import { LoaderCircle, Pencil, Plus, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirmDialogStore } from "@/components/ui/confirm-dialog-store";
 import AdjustmentModal from "@/features/adjustments/AdjustmentModal";
 import { useAdjustmentModalStore } from "@/features/adjustments/adjustment-modal-store";
 import { useAdjustmentStore } from "@/features/adjustments/adjustment-store";
-import { clientApi } from "@/lib/client-api";
+import { http } from "@/lib/http";
 import type { Adjustment } from "@/lib/api-types";
-
-const dateFormatter = new Intl.DateTimeFormat("id-ID", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+import { currency, dateFormatter } from "@/lib/utils";
 
 export default function AdjustmentTable() {
   const adjustments = useAdjustmentStore((state) => state.adjustments);
@@ -38,8 +34,8 @@ export default function AdjustmentTable() {
       description: `Delete transaction #${adjustment.id} for SKU ${adjustment.sku}? This cannot be undone.`,
       confirmLabel: "Delete transaction",
       onConfirm: async () => {
-        await clientApi<{ message: string }>(
-          `/api/adjustments/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
+        await http<{ message: string }>(
+          `/api/adjustment/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
           { method: "DELETE" },
         );
         const store = useAdjustmentStore.getState();
@@ -94,6 +90,7 @@ export default function AdjustmentTable() {
                   <th className="px-4">SKU</th>
                   <th className="px-4">Quantity</th>
                   <th className="px-5">Created</th>
+                  <th className="px-5">Amount</th>
                   <th className="px-5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -111,6 +108,7 @@ export default function AdjustmentTable() {
                     <td className="px-5 text-muted-foreground">
                       {dateFormatter.format(new Date(adjustment.created_at))}
                     </td>
+                    <td className="px-5 font-mono text-[12px]">{currency.format(adjustment.amount)}</td>
                     <td className="px-5">
                       <div className="flex justify-end gap-1">
                         <Button
@@ -142,20 +140,32 @@ export default function AdjustmentTable() {
                 {!isLoading && adjustments.length === 0 && (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="h-32 text-center text-[13px] text-subtle-foreground"
                     >
                       No adjustment transactions found.
                     </td>
                   </tr>
                 )}
+                {isLoading && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="h-32 border-t border-border-subtle"
+                    >
+                      <div
+                        className="flex items-center justify-center gap-2 text-sm text-subtle-foreground"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <LoaderCircle className="size-4 animate-spin" />
+                        Loading transactions…
+                      </div>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
-            {isLoading && (
-              <p className="p-4 text-center text-sm text-subtle-foreground" role="status">
-                Loading transactions…
-              </p>
-            )}
           </div>
         )}
 

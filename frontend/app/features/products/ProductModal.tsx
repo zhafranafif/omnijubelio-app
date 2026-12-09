@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useProductStore } from "@/features/products/product-store";
 import { useProductModalStore } from "@/features/products/modal-store";
-import { clientApi } from "@/lib/client-api";
+import { http } from "@/lib/http";
 import type {
   ApiEnvelope,
   CreateProductInput,
@@ -87,10 +87,10 @@ export default function ProductModal() {
         const product: UpdateProductInput = {
           title,
           price,
-          image: image || null,
+          image,
           description: description || null,
         };
-        await clientApi<ApiEnvelope<Product>>(
+        await http<ApiEnvelope<Product>>(
           `/api/products/${encodeURIComponent(selectedProduct.sku)}`,
           {
             method: "PUT",
@@ -111,7 +111,7 @@ export default function ProductModal() {
           return;
         }
 
-        await clientApi<ApiEnvelope<Product>>("/api/products", {
+        await http<ApiEnvelope<Product>>("/api/products", {
           method: "POST",
           body: JSON.stringify(product),
         });

@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { AdjustmentParams, CreateAdjustmentBody, GetAdjustmentDetailParams, GetAllAdjustmentsQuery, UpdateAdjustmentBody } from "./adjustment.schema.js";
+import { AdjustmentParams, CreateAdjustmentBody, GetAllAdjustmentsQuery, UpdateAdjustmentBody } from "./adjustment.schema.js";
 import * as adjustmentService from "./adjustment.service.js";
 
 
@@ -11,19 +11,6 @@ export async function getAllAdjustments(
     const { page, limit } = request.query;
     const result = await adjustmentService.getAllAdjustments(request.server.db, page, limit);
     reply.code(200).send({ message: "Adjustments fetched successfully.", ...result });
-}
-
-export async function getAdjustmentDetail(
-    request: FastifyRequest<{ Params: GetAdjustmentDetailParams }>,
-    reply: FastifyReply
-) {
-    const { sku } = request.params;
-    const adjustment = await adjustmentService.getAdjustmentDetail(request.server.db, sku);
-    if (!adjustment) {
-        reply.code(404).send({ message: "Adjustment not found." });
-        return;
-    }
-    reply.code(200).send({ message: "Adjustment detail fetched successfully.", data: adjustment });
 }
 
 export async function createAdjustment(

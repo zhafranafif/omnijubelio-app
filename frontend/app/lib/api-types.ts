@@ -31,7 +31,7 @@ export interface CreateProductInput {
 export interface UpdateProductInput {
   title: string;
   price: number;
-  image: string | null;
+  image: string;
   description: string | null;
 }
 
@@ -41,6 +41,7 @@ export interface Adjustment {
   qty: number;
   created_at: string;
   updated_at: string;
+  amount: number
 }
 
 export interface CreateAdjustmentInput {

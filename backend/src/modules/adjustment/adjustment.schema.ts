@@ -16,29 +16,13 @@ export const GetAllAdjustmentsResponse = Type.Object({
         sku: Type.String(),
         qty: Type.Integer(),
         created_at: Type.String({ format: "date-time" }),
-        updated_at: Type.String({ format: "date-time" })
+        updated_at: Type.String({ format: "date-time" }),
+        amount: Type.Number()
     })),
     page: Type.Integer(),
     limit: Type.Integer(),
     total: Type.Integer(),
     totalPages: Type.Integer()
-});
-
-export const GetAdjustmentDetailParamsSchema = Type.Object({
-    sku: Type.String()
-}, { additionalProperties: false });
-
-export type GetAdjustmentDetailParams = Static<typeof GetAdjustmentDetailParamsSchema>;
-
-export const GetAdjustmentDetailResponse = Type.Object({
-    message: Type.String(),
-    data: Type.Object({
-        id: Type.Integer(),
-        sku: Type.String(),
-        qty: Type.Integer(),
-        created_at: Type.String({ format: "date-time" }),
-        updated_at: Type.String({ format: "date-time" })
-    })
 });
 
 export const CreateAdjustmentBodySchema = Type.Object({

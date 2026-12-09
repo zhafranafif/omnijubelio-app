@@ -1,16 +1,28 @@
-import { ChevronDown } from "lucide-react";
+import { getCurrentUser } from "@/lib/dal";
+import { logout } from "@/features/auth/action";
+import { LogOut } from "lucide-react";
 
-export default function UserMenu() {
+export default async function UserMenu() {
+  const user = await getCurrentUser()
   return (
     <div className="mt-auto flex items-center gap-3 border-t border-sidebar-border px-2 pt-4">
       <div className="grid size-9 shrink-0 place-items-center rounded-full bg-avatar text-[12px] font-semibold text-avatar-foreground">
         AR
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-sidebar-foreground">Alya Rahma</p>
-        <p className="truncate text-[11px] text-sidebar-muted">Workspace admin</p>
+        <p className="truncate text-[13px] font-medium text-sidebar-foreground">{user?.name}</p>
+        <p className="truncate text-[11px] text-sidebar-muted">{user?.email}</p>
       </div>
-      <ChevronDown className="size-4 text-sidebar-muted" />
+      <form action={logout}>
+        <button
+          type="submit"
+          aria-label="Log out"
+          title="Log out"
+          className="grid size-9 place-items-center rounded-lg text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring"
+        >
+          <LogOut className="size-4" />
+        </button>
+      </form>
     </div>
   );
 }
