@@ -15,7 +15,7 @@ function ProductImage({ product }: { product: Product }) {
   const [hasError, setHasError] = useState(false);
 
   return (
-    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg bg-muted">
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-muted">
       {product.image && !hasError ? (
         <Image
           src={product.image}

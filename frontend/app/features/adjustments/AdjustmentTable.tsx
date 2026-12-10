@@ -85,7 +85,7 @@ export default function AdjustmentTable() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left">
+            <table className="w-full min-w-190 border-collapse text-left">
               <thead>
                 <tr className="h-10 text-[11px] font-medium uppercase tracking-[0.08em] text-subtle-foreground">
                   <th className="px-5">Transaction</th>
