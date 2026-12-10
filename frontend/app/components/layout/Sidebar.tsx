@@ -98,7 +98,7 @@ export default function Sidebar({ userMenu }: { userMenu: ReactNode }) {
         aria-controls="mobile-navigation"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
-        className="fixed left-4 top-4 z-40 grid size-10 place-items-center rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-md transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring md:hidden"
+        className="fixed left-4 top-3 z-40 grid size-10 place-items-center rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-md transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring md:hidden"
       >
         <Menu className="size-5" />
       </button>

@@ -7,6 +7,7 @@ import { useConfirmDialogStore } from "@/components/ui/confirm-dialog-store";
 import AdjustmentModal from "@/features/adjustments/AdjustmentModal";
 import { useAdjustmentModalStore } from "@/features/adjustments/adjustment-modal-store";
 import { useAdjustmentStore } from "@/features/adjustments/adjustment-store";
+import { useProductStore } from "@/features/products/product-store";
 import { http } from "@/lib/http";
 import type { Adjustment } from "@/lib/api-types";
 import { currency, dateFormatter } from "@/lib/utils";
@@ -38,6 +39,7 @@ export default function AdjustmentTable() {
           `/api/adjustment/${encodeURIComponent(adjustment.sku)}/${adjustment.id}`,
           { method: "DELETE" },
         );
+        useProductStore.getState().reset();
         const store = useAdjustmentStore.getState();
         const pageToFetch =
           store.adjustments.length === 1 && store.page > 1

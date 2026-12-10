@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { http } from "@/lib/http";
 import { useAdjustmentModalStore } from "@/features/adjustments/adjustment-modal-store";
 import { useAdjustmentStore } from "@/features/adjustments/adjustment-store";
+import { useProductStore } from "@/features/products/product-store";
 import type {
   CreateAdjustmentInput,
   PaginatedResponse,
@@ -151,6 +152,7 @@ export default function AdjustmentModal() {
         );
       }
 
+      useProductStore.getState().reset();
       const store = useAdjustmentStore.getState();
       const pageToFetch =
         mode === "create"

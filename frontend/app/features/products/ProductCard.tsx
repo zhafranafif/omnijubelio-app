@@ -94,21 +94,15 @@ export default function ProductCard({ product }: { product: Product }) {
       </p>
 
       <div className="mt-auto flex items-center justify-between pt-3 text-[11px]">
-        <span className="text-subtle-foreground">Stock</span>
-        <span className="font-mono font-medium tabular-nums text-foreground">
+        <span className="text-subtle-foreground font-medium">Stock</span>
+        <span className="font-mono font-bold tabular-nums text-foreground">
           {product.stock}
         </span>
       </div>
 
       <div className="mt-3 flex items-center gap-2 border-t border-border-subtle pt-3">
-        <div
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-product-icon text-product-icon-foreground"
-          aria-hidden="true"
-        >
-          <Package className="size-3.5" />
-        </div>
         <span className="sr-only">Price</span>
-        <span className="ml-auto font-mono text-[12px] font-medium tabular-nums text-foreground">
+        <span className="ml-auto font-mono text-[12px] font-bold tabular-nums text-foreground">
           {currency.format(product.price)}
         </span>
         <Button

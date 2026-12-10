@@ -101,7 +101,7 @@ export const getAllProducts = async (db: IDatabase<unknown>, page: number, limit
         "FROM products p " +
         "LEFT JOIN adjustment_transactions at ON at.sku = p.sku " +
         "GROUP BY p.id, p.sku, p.title, p.price, p.image, p.description " +
-        "ORDER BY p.id " +
+        "ORDER BY p.id DESC " +
         "LIMIT $1 OFFSET $2",
         [limit, (page - 1) * limit]
     );
