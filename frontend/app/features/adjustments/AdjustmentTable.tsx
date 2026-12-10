@@ -103,7 +103,7 @@ export default function AdjustmentTable() {
                     <td className="px-5 font-mono text-[12px]">#{adjustment.id}</td>
                     <td className="px-4 font-mono text-[12px]">{adjustment.sku}</td>
                     <td className="px-4 font-mono text-[12px] tabular-nums">
-                      {adjustment.qty}
+                      {adjustment.qty > 0 ? `+${adjustment.qty}` : adjustment.qty}
                     </td>
                     <td className="px-5 text-muted-foreground">
                       {dateFormatter.format(new Date(adjustment.created_at))}

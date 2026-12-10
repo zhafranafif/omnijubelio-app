@@ -49,16 +49,29 @@ test("getProductBySku rejects when the product does not exist", async () => {
     });
 });
 
-test("importProduct inserts unique products and creates initial stock only for positive quantities", async (t) => {
+test("importProduct paginates DummyJSON and imports unique SKUs with initial stock", async (t) => {
     const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response(JSON.stringify({
-        products: [
-            { id: 1, sku: "SKU-A", title: "A", price: 10, images: [], stock: 3 },
-            { id: 4, sku: "SKU-A", title: "A duplicate", price: 11, images: ["a.png"], stock: 4 },
-            { id: 2, sku: "SKU-B", title: "B", price: 20, images: ["b.png"], stock: 0 },
-            { id: 3, sku: "", title: "No SKU", price: 30, images: [], stock: 5 },
-        ],
-    }), { status: 200 });
+    const requestUrls: URL[] = [];
+    globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        requestUrls.push(url);
+        const page = url.searchParams.get("skip") === "0"
+            ? {
+                products: [
+                    { id: 1, sku: "SKU-A", title: "A", price: 10, images: ["a-original.png"], stock: 3 },
+                    { id: 2, sku: "SKU-B", title: "B", price: 20, images: ["b.png"], stock: 0 },
+                ],
+                total: 4,
+            }
+            : {
+                products: [
+                    { id: 4, sku: "SKU-A", title: "A duplicate", price: 11, images: ["a.png"], stock: 4 },
+                    { id: 3, sku: "SKU-C", title: "C", price: 30, images: ["c.png"], stock: 5 },
+                ],
+                total: 4,
+            };
+        return new Response(JSON.stringify(page), { status: 200 });
+    };
     t.after(() => {
         globalThis.fetch = originalFetch;
     });
@@ -69,8 +82,9 @@ test("importProduct inserts unique products and creates initial stock only for p
     const transaction = {
         any: async () => {
             insertedRows = [
-                { sku: "SKU-A", title: "A", image: null, description: null },
-                { sku: "SKU-B", title: "B", image: "b.png", description: null },
+                { sku: "SKU-A" },
+                { sku: "SKU-B" },
+                { sku: "SKU-C" },
             ];
             return insertedRows;
         },
@@ -92,11 +106,18 @@ test("importProduct inserts unique products and creates initial stock only for p
         },
     } as unknown as IMain;
 
-    assert.deepEqual(await importProduct(db, pgp), { fetched: 2, inserted: 2, skipped: 0 });
-    assert.equal(insertedRows.length, 2);
-    assert.equal(productRows.length, 2);
+    assert.deepEqual(await importProduct(db, pgp), { fetched: 3, inserted: 3, skipped: 0 });
+    assert.deepEqual(requestUrls.map((url) => url.searchParams.get("skip")), ["0", "2"]);
+    assert.deepEqual(requestUrls.map((url) => url.searchParams.get("limit")), ["100", "100"]);
+    assert.equal(insertedRows.length, 3);
+    assert.equal(productRows.length, 3);
+    assert.deepEqual(productRows.map((row) => row.sku), ["SKU-A", "SKU-B", "SKU-C"]);
     assert.equal(productRows[0].title, "A duplicate");
-    assert.deepEqual(stockRows, [{ sku: "SKU-A", qty: 4 }]);
+    assert.equal(productRows[0].image, "a.png");
+    assert.deepEqual(stockRows, [
+        { sku: "SKU-A", qty: 4 },
+        { sku: "SKU-C", qty: 5 },
+    ]);
 });
 
 test("importProduct reports external API errors and skips stock insertion when nothing was inserted", async (t) => {
@@ -109,12 +130,13 @@ test("importProduct reports external API errors and skips stock insertion when n
     const failingDb = {} as IDatabase<unknown>;
     const pgp = { helpers: { insert: () => "INSERT" } } as unknown as IMain;
     await assert.rejects(importProduct(failingDb, pgp), {
-        statusCode: 503,
-        message: "Failed to fetch products from the external API.",
+        statusCode: 502,
+        message: "Failed to fetch products from DummyJSON",
     });
 
     globalThis.fetch = async () => new Response(JSON.stringify({
-        products: [{ id: 1, sku: "SKU-A", title: "A", price: 10, images: [], stock: 5 }],
+        products: [{ id: 1, sku: "SKU-A", title: "A", price: 10, images: ["a.png"], stock: 5 }],
+        total: 1,
     }), { status: 200 });
     let stockInsertCalled = false;
     const transaction = {
@@ -171,15 +193,24 @@ test("updateProduct returns updated products and distinguishes missing records",
         description: null,
         stock: 2,
     };
-    const pgp = { helpers: { update: () => "UPDATE products" } } as unknown as IMain;
+    let query = "";
+    const pgp = {
+        helpers: {
+            update: () => "UPDATE products SET title = $1",
+        },
+    } as unknown as IMain;
     const foundDb = {
-        oneOrNone: async () => updatedProduct,
+        oneOrNone: async (sql: string) => {
+            query = sql;
+            return updatedProduct;
+        },
     } as unknown as IDatabase<unknown>;
     assert.deepEqual(await updateProduct(foundDb, pgp, "SKU-1", {
         title: "Updated",
         price: 13,
         image: null,
     }), updatedProduct);
+    assert.match(query, /, updated_at = now\(\) WHERE sku = \$1/);
 
     const missingDb = {
         oneOrNone: async () => null,

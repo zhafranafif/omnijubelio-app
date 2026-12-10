@@ -45,11 +45,13 @@ export default function AdjustmentModal() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [productOptionsResult, setProductOptionsResult] =
     useState<ProductOptionsResult | null>(null);
+  const [selectedSku, setSelectedSku] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currentProductOptions =
     productOptionsResult?.attempt === loadAttempt ? productOptionsResult : null;
   const products = currentProductOptions?.products ?? [];
+  const selectedProduct = products.find((product) => product.sku === selectedSku);
   const productsError = currentProductOptions?.error ?? null;
   const isLoadingProducts =
     isOpen && mode === "create" && currentProductOptions === null;
@@ -98,6 +100,7 @@ export default function AdjustmentModal() {
     setError(null);
     setLoadAttempt(0);
     setProductOptionsResult(null);
+    setSelectedSku("");
     closeModal();
   };
 
@@ -109,8 +112,8 @@ export default function AdjustmentModal() {
     const formData = new FormData(event.currentTarget);
     const rawQty = String(formData.get("qty") ?? "").trim();
     const qty = Number(rawQty);
-    if (!rawQty || !Number.isInteger(qty)) {
-      setError("Enter a whole-number quantity.");
+    if (!rawQty || !Number.isInteger(qty) || qty === 0) {
+      setError("Enter a non-zero whole-number quantity.");
       setIsSubmitting(false);
       return;
     }
@@ -151,11 +154,12 @@ export default function AdjustmentModal() {
       const store = useAdjustmentStore.getState();
       const pageToFetch =
         mode === "create"
-          ? Math.max(1, Math.ceil((store.total + 1) / store.limit))
+          ? 1
           : store.page;
       setError(null);
       setLoadAttempt(0);
       setProductOptionsResult(null);
+      setSelectedSku("");
       closeModal();
       void store.fetchPage(pageToFetch);
     } catch (submitError) {
@@ -208,7 +212,8 @@ export default function AdjustmentModal() {
                 name="sku"
                 required
                 disabled={!canSubmit}
-                defaultValue=""
+                value={selectedSku}
+                onChange={(event) => setSelectedSku(event.currentTarget.value)}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
               >
                 <option value="" disabled>
@@ -220,6 +225,11 @@ export default function AdjustmentModal() {
                   </option>
                 ))}
               </select>
+              {selectedProduct && (
+                <p className="text-xs font-normal text-muted-foreground">
+                  Current stock: {selectedProduct.stock}
+                </p>
+              )}
             </label>
           ) : (
             <div className="space-y-1.5 text-sm font-medium">
@@ -239,6 +249,9 @@ export default function AdjustmentModal() {
               defaultValue={adjustment?.qty ?? ""}
               required
             />
+            <span className="block text-xs font-normal text-muted-foreground">
+              Use a negative number to remove stock.
+            </span>
           </label>
 
           {isLoadingProducts && mode === "create" && (

@@ -43,7 +43,7 @@ fastify.register(authenticationRoute, {
 
 const start = async () => {
     try {
-        await fastify.listen({ port: 3005 })
+        await fastify.listen({ port: Number(process.env.APP_PORT) || 3005 })
     } catch (err) {
         fastify.log.error(err);
         process.exit(1);

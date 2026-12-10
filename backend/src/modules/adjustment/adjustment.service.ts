@@ -49,7 +49,7 @@ export const getAllAdjustments = async (db: IDatabase<unknown>, page: number, li
         "SELECT a.id, a.sku, a.qty, a.created_at, a.updated_at, (p.price * a.qty)::float8 AS amount " +
         "FROM adjustment_transactions a " +
         "JOIN products p ON p.sku = a.sku " +
-        "ORDER BY id " +
+        "ORDER BY a.created_at DESC, a.id DESC " +
         "LIMIT $1 OFFSET $2",
         [limit, (page - 1) * limit]
     );
@@ -85,7 +85,7 @@ export const updateAdjustment= async (db: IDatabase<unknown>, sku: string, id: n
         const current = await lockAndGetAdjustment(t, sku, id)
         assertNotNegative((await currentStock(t, sku) - current.qty + qty))
         await t.none(
-            "UPDATE adjustment_transactions SET qty = $1 WHERE id = $2 AND sku = $3",
+            "UPDATE adjustment_transactions SET qty = $1, updated_at = now() WHERE id = $2 AND sku = $3",
             [qty, id, sku]
         );
         return t.one(`${withAmount} WHERE a.id = $1`, [id])

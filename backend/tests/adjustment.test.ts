@@ -9,6 +9,7 @@ import {
 } from "../src/modules/adjustment/adjustment.service.js";
 
 test("getAllAdjustments returns the requested page with pagination metadata", async () => {
+    let query = "";
     const adjustment = {
         id: 1,
         sku: "SKU-1",
@@ -19,7 +20,8 @@ test("getAllAdjustments returns the requested page with pagination metadata", as
     };
     const db = {
         one: async () => ({ total: "11" }),
-        any: async (_query: string, values: number[]) => {
+        any: async (sql: string, values: number[]) => {
+            query = sql;
             assert.deepEqual(values, [5, 5]);
             return [adjustment];
         },
@@ -32,6 +34,7 @@ test("getAllAdjustments returns the requested page with pagination metadata", as
         total: 11,
         totalPages: 3,
     });
+    assert.match(query, /ORDER BY a\.created_at DESC, a\.id DESC/);
 });
 
 test("createAdjustment inserts a transaction when the product exists and stock stays nonnegative", async () => {
@@ -165,6 +168,7 @@ test("createAdjustment rejects when the product does not exist", async () => {
 
 test("updateAdjustment updates an existing adjustment", async () => {
     const calls: unknown[][] = [];
+    let updateQuery = "";
     const transaction = {
         oneOrNone: async (query: string) =>
             query.includes("FOR UPDATE") ? { sku: "SKU-1" } : { qty: 2 },
@@ -172,7 +176,8 @@ test("updateAdjustment updates an existing adjustment", async () => {
             if (query.includes("SUM(qty)")) return map ? map({ stock: 5 }) : { stock: 5 };
             return { id: 10, sku: "SKU-1", qty: 1, amount: 10 };
         },
-        none: async (_query: string, values: unknown[]) => {
+        none: async (query: string, values: unknown[]) => {
+            updateQuery = query;
             calls.push(values);
         },
     } as unknown as ITask<unknown>;
@@ -187,6 +192,10 @@ test("updateAdjustment updates an existing adjustment", async () => {
         amount: 10,
     });
     assert.deepEqual(calls, [[-1, 10, "SKU-1"]]);
+    assert.match(
+        updateQuery,
+        /SET qty = \$1, updated_at = now\(\) WHERE id = \$2 AND sku = \$3/,
+    );
 });
 
 test("updateAdjustment rejects missing adjustments and updates that overdraw stock", async () => {

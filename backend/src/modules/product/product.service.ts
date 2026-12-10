@@ -24,10 +24,33 @@ interface StoredProduct {
 
 const UPDATABLE: (keyof UpdateProductBody)[] = ["title", "price", "image", "description"];
 
+const PAGE_SIZE = 100;
+const SELECT = "id,sku,title,description,price,images,stock";
+
+async function fetchAllDummyProducts(): Promise<DummyProduct[]> {
+  const all: DummyProduct[] = [];
+  let skip = 0;
+  let total = Infinity;
+
+  while (skip < total) {
+    const res = await fetch(
+      `https://dummyjson.com/products?limit=${PAGE_SIZE}&skip=${skip}&select=${SELECT}`,
+      { signal: AbortSignal.timeout(10_000) }
+    );
+    if (!res.ok) throw httpError(502, "Failed to fetch products from DummyJSON");
+
+    const page = (await res.json()) as { products: DummyProduct[]; total: number };
+    if (page.products.length === 0) break;
+
+    all.push(...page.products);
+    total = page.total;
+    skip += page.products.length;
+  }
+  return all;
+}
+
 export const importProduct = async (db: IDatabase<unknown>, pgp: IMain) => {
-    const res = await fetch("https://dummyjson.com/products?limit=194");
-    if (!res.ok) httpError(res.status, "Failed to fetch products from the external API.");
-    const { products } = await res.json() as { products: DummyProduct[] };
+    const products = await fetchAllDummyProducts()
 
     const bySku = new Map(products.filter(p => p.sku).map(p => [p.sku, p]));
 
@@ -147,7 +170,8 @@ export const updateProduct = async (
   if (columns.length === 0) throw httpError(400, "No fields to update");
 
     const product = await db.oneOrNone<StoredProduct>(
-        pgp.helpers.update(changes, columns, "products") +
+      pgp.helpers.update(changes, columns, "products") +
+      ", updated_at = now()" +
         " WHERE sku = $1 RETURNING id, sku, title, price::double precision AS price, image, description, " +
         "COALESCE((SELECT SUM(qty) FROM adjustment_transactions WHERE sku = $1), 0)::int AS stock",
         [sku]
